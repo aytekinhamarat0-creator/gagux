@@ -15,10 +15,10 @@ jobs:
         env:
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
-      - name: Siteyi ve güvenlik kurallarını yayınla
+      - name: Siteyi ve online oda kurallarını yayınla
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
-        run: npx --yes firebase-tools@13 deploy --only hosting,firestore:rules,database --project gagux-aefd5 --non-interactive --force
+        run: npx --yes firebase-tools@13 deploy --only hosting,database --project gagux-aefd5 --non-interactive --force
       - name: Anahtarı sil
         if: always()
         run: rm -f "$RUNNER_TEMP/sa.json"
