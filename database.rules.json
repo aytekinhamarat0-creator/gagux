@@ -26,6 +26,22 @@
           ".validate": "!newData.exists() || (newData.child('room').isString() && newData.child('room').val().length < 40)"
         }
       }
+    },
+    "mm2": {
+      "q": {
+        ".read": "auth != null",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "!newData.exists() || (newData.child('t').isNumber() && newData.child('n').isNumber() && newData.child('pf').isString() && newData.child('pf').val().length < 6000)"
+        }
+      },
+      "m": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && (auth.uid === $uid || newData.child('host').val() === auth.uid)",
+          ".validate": "!newData.exists() || (newData.child('room').isString() && newData.child('ro').isString() && newData.child('ro').val().length < 9000)"
+        }
+      }
     }
   }
 }
