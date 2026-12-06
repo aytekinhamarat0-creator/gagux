@@ -1850,7 +1850,7 @@ window.GXFB=GX;
 if(!FB_ON)return;
 
 /* Hosting'de kendi alan adımızı giriş alanı olarak kullan (iPhone Safari'de Google girişi için gerekli) */
-if(/(^|\.)gagux\.com$|\.web\.app$|\.firebaseapp\.com$/i.test(location.hostname))CONFIG.authDomain=location.hostname;
+/* Google girişi Firebase'in kendi giriş sayfası (gagux-aefd5.firebaseapp.com) üzerinden yapılır */
 
 function load(src){return new Promise(function(ok,no){var s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=function(){no(new Error('yüklenemedi: '+src))};document.head.appendChild(s)})}
 function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
