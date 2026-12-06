@@ -1,0 +1,27 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    // Yönetici e-postaları: index.html içindeki ADMIN_EMAILS ile aynı olmalı
+    function isAdmin() {
+      return signedIn() && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in ['aytekinhamarat0@gmail.com'];
+    }
+    function own(uid) { return signedIn() && request.auth.uid == uid; }
+
+    // Herkesin görebildiği, sadece sahibinin yazabildiği oyuncu verileri
+    match /players/{uid} { allow read: if true; allow write: if own(uid) || isAdmin(); }
+    match /out/{uid}     { allow read: if true; allow write: if own(uid) || isAdmin(); }
+    match /clubs/{uid}   { allow read: if true; allow write: if own(uid) || isAdmin(); }
+    match /live/{uid}    { allow read: if true; allow write: if own(uid) || isAdmin(); }
+
+    // Sadece yöneticinin yazabildiği ortak ayarlar ve duyurular
+    match /news/{id}     { allow read: if true; allow write: if isAdmin(); }
+    match /config/{id}   { allow read: if true; allow write: if isAdmin(); }
+
+    // Hesap kaydı: sadece hesabın sahibi okuyup yazabilir
+    match /saves/{uid}   { allow read, write: if own(uid); }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}
