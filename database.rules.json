@@ -10,6 +10,22 @@
           ".validate": "!newData.exists() || (newData.child('p').isString() && newData.child('p').val().length < 9000)"
         }
       }
+    },
+    "mm": {
+      "q": {
+        ".read": "auth != null",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "!newData.exists() || (newData.child('t').isNumber() && newData.child('lv').isNumber())"
+        }
+      },
+      "m": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && (auth.uid === $uid || newData.child('host').val() === auth.uid)",
+          ".validate": "!newData.exists() || (newData.child('room').isString() && newData.child('room').val().length < 40)"
+        }
+      }
     }
   }
 }
