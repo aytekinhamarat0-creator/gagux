@@ -1882,14 +1882,14 @@ function dbShim(fs){
     update:function(data){return r.set(enc(data,false),{merge:true})},
     delete:function(){return r.delete()},
     get:function(){return r.get().then(wrapSnap)},
-    onSnapshot:function(fn,err){return r.onSnapshot(function(d){fn(wrapSnap(d))},err||function(){})}
+    onSnapshot:function(fn,err){return r.onSnapshot({includeMetadataChanges:true},function(d){fn(wrapSnap(d))},err||function(){})}
   }}
   function q(ref){return{
     limit:function(n){return q(ref.limit(n))},
     where:function(a,b,c){return q(ref.where(a,b,c))},
     orderBy:function(a,b){return q(ref.orderBy(a,b))},
     get:function(){return ref.get().then(function(s){return{docs:s.docs.map(wrapSnap),size:s.size,empty:s.empty}})},
-    onSnapshot:function(fn,err){return ref.onSnapshot(function(s){fn({docs:s.docs.map(wrapSnap),size:s.size,empty:s.empty,metadata:s.metadata||{fromCache:false,hasPendingWrites:false}})},err||function(){})}
+    onSnapshot:function(fn,err){return ref.onSnapshot({includeMetadataChanges:true},function(s){fn({docs:s.docs.map(wrapSnap),size:s.size,empty:s.empty,metadata:s.metadata||{fromCache:false,hasPendingWrites:false}})},err||function(){})}
   }}
   return{doc:docRef,collection:function(p){return q(fs.collection(p))}}}
 
@@ -1897,7 +1897,7 @@ function dbShim(fs){
 function isAdmin(){var u=GX.user;return!!(u&&u.email&&u.emailVerified!==false&&ADMIN_EMAILS.indexOf(u.email.toLowerCase())>=0)}
 function userShim(){return{
   id:function(){return Promise.resolve(GX.uid)},
-  can:function(){return Promise.resolve(isAdmin())},
+  can:function(){return Promise.resolve(!!GX.uid)},
   canEdit:function(){return Promise.resolve(isAdmin())},
   me:function(){return Promise.resolve({id:GX.uid,name:(GX.user&&GX.user.displayName)||'',color:'#b77dff'})},
   profiles:function(ids){return Promise.resolve((ids||[]).map(function(id){return{id:id,name:''}}))}
