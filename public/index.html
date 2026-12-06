@@ -1723,6 +1723,9 @@ h2{font:800 italic 34px/1 'Barlow Condensed',sans-serif;margin:0;text-transform:
 .setFoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;font:500 11px Barlow,sans-serif;color:#7d71a8}
 .setFoot button{border:1px solid #33265e;background:#1b1036;color:#e9dcff;border-radius:9px;padding:7px 12px;font:700 12px Barlow,sans-serif}
 .setb svg{width:18px;height:18px}
+.setOv .prRow{cursor:default}.setOv .prRow input{display:block;flex:1;min-width:0;height:34px;border-radius:9px;border:1px solid #33265e;background:#140b2c;color:#fff;font:800 15px Barlow,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:0 10px;outline:none}.setOv .prRow input:focus{border-color:#ffcf5a}
+.setOv .prRow button{height:34px;border:0;border-radius:9px;background:#ffcf5a;color:#1a0b3a;font:800 13px Barlow,sans-serif;padding:0 14px;flex:none}
+.prMsg{min-height:0;font:600 12px Barlow,sans-serif;padding:0 4px}.prMsg.ok{color:#4ade80;padding:4px}.prMsg.no{color:#ff8f8f;padding:4px}
 #app.mid .musb{width:30px;height:30px;margin-right:0}#app.mid .tright{gap:6px}
 #app.tight .tabs button{font-size:12px;padding:0 2px}#app.tight .pcard .nm{max-width:120px}
 
@@ -2435,6 +2438,7 @@ function renderSet(){const sw=(id,on,ic,t,sub)=>`<label class="setRow"><i class=
   <div class="setGrp"><h4>Grafik</h4>${sw('low',!!prof.lowGfx,'⚡','Düşük grafik modu','Eski telefonlarda daha akıcı')}${sw('shake',!!setV('shake'),'〰','Ekran sarsıntısı','Gol ve güçlü şutlarda')}${sw('names',!!setV('names'),'Aa','Oyuncu isimleri','Saha üzerinde isimler')}</div>
   <div class="setGrp"><h4>Kontroller</h4>${seg('btn',setV('btn'),[[.85,'Küçük'],[1,'Normal'],[1.15,'Büyük']],'◉','Tuş boyutu','Şut ve yetenek tuşları')}${seg('joy',setV('joy'),[[.8,'Düşük'],[1,'Normal'],[1.25,'Yüksek']],'✥','Joystick hassasiyeti')}</div>
   ${window.GXFB&&GXFB.ready?`<div class="setGrp"><h4>Hesap</h4><div class="setRow" style="cursor:default"><i class="ri">@</i><b>${esc(GXFB.email||'Giriş yapıldı')}<small>İlerlemen bu hesapta saklanıyor</small></b></div><div class="setRow" data-logout="1"><i class="ri">⎋</i><b>Çıkış yap<small>Bu cihazdan hesabından çık</small></b><span style="color:#ff8f8f;font-weight:800">›</span></div></div>`:''}
+  <div class="setGrp"><h4>Promosyon kodu</h4><div class="setRow prRow"><i class="ri">🎁</i><input id="prIn" maxlength="20" placeholder="Kodu yaz" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="prGo" type="button">Kullan</button></div><div class="prMsg" id="prMsg"></div></div>
   <div class="setGrp"><h4>Yardım</h4><div class="setRow" data-tutagain="1"><i class="ri">?</i><b>Öğreticiyi tekrar oyna<small>Kontrolleri adım adım öğren</small></b><span style="color:#ffcc4d;font-weight:800">›</span></div></div>
   <div class="setGrp"><h4>Göstergeler</h4>${sw('perf',prof.perfHud===true,'◷','FPS ve ping göstergesi','Maçta sağ üstte görünür')}</div>
   <div class="setFoot"><span>Ayarlar bu cihazda saklanır.</span><button data-setreset="1">Varsayılana dön</button></div>`}
@@ -2456,9 +2460,11 @@ $('fsBtn').addEventListener('click',async e=>{e.stopPropagation();audio();const 
 $('setX').onclick=closeSet;
 $('setOv').addEventListener('click',e=>{if(e.target.id==='setDim'){closeSet();return}
   const sb=e.target.closest('[data-seg2] button');if(sb){const k=sb.parentNode.dataset.seg2;setPut(k,+sb.dataset.v);[...sb.parentNode.children].forEach(x=>x.classList.toggle('on',x===sb));tone(660,.06,'triangle',.06);return}
+  if(e.target.closest('#prGo')){const r=promoUse($('prIn').value);const m=$('prMsg');m.textContent=r.m;m.className='prMsg '+(r.ok?'ok':'no');if(r.ok){$('prIn').value='';toast('🎁 '+r.m)}return}
   if(e.target.closest('[data-logout]')){ask('Hesabından çıkmak istiyor musun? İlerlemen hesabında saklı kalır, tekrar giriş yapınca geri gelir.',()=>{toast('Çıkış yapılıyor…');GXFB.logout()});return}
   if(e.target.closest('[data-tutagain]')){closeSet();setTimeout(startTutorial,250);return}
   if(e.target.closest('[data-setreset]')){prof.set={};prof.lowGfx=false;prof.perfHud=false;save();try{layout()}catch(_){}renderSet();toast('Ayarlar varsayılana döndü')}});
+$('setOv').addEventListener('keydown',e=>{if(e.target.id==='prIn'&&e.key==='Enter'){e.preventDefault();$('prGo').click()}});
 $('setOv').addEventListener('change',e=>{const k=e.target.dataset.set;if(!k)return;const on=e.target.checked;
   if(k==='mus'){if(!CFG.music.on){e.target.checked=false;toast('Müzik yönetici tarafından kapatıldı');return}MUS.muted=!on;try{localStorage.setItem('tk_mute',MUS.muted?'1':'0')}catch(_){}MUS.unlocked=true;try{musTick()}catch(_){}}
   else if(k==='low'){prof.lowGfx=on;save();try{layout()}catch(_){}}
@@ -2526,6 +2532,40 @@ function adLoginHTML(){const L=CFG.login,ty=[['coins','Altın'],['xp','XP'],['pa
   ${card('Günlük ödüller',(L.days||[]).slice(0,7).map((d,i)=>row('login.days.'+i,d,(i+1)+'. gün')).join(''))}
   ${card('7 gün seri bonusu',F('Bonus açık','login.bonus.on','bool')+row('login.bonus',L.bonus,'Bonus'),'7. günü toplayan oyuncuya günlük ödülün yanında ekstra verilir.')}
   <div class="adacts"><button class="abtn" data-act="lgsave">Kaydet ve herkese uygula</button><button class="abtn sm" data-act="lgprev">Pencereyi önizle</button><button class="abtn sm" data-act="lgreset">Kendi serimi sıfırla (test)</button></div>`}
+
+/* ======================= PROMOSYON KODLARI ======================= */
+const PRDEF=()=>({code:'',on:1,coins:0,xp:0,pack:'',who:'all',days:3,until:'',note:''});
+const prNorm=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,20);
+function promoList(){if(!Array.isArray(CFG.promo))CFG.promo=[];return CFG.promo}
+function promoFromDb(d){if(!d||!Array.isArray(d.list))return;const L=d.list.filter(x=>x&&typeof x==='object').map(x=>({...PRDEF(),...x,code:prNorm(x.code)})).filter(x=>x.code).slice(0,100);
+  if(JSON.stringify(L)!==JSON.stringify(CFG.promo)){CFG.promo=L;try{saveCfg()}catch(e){}}}
+async function pushPromo(){if(!NW.db){toast('Sadece bu cihaza kaydedildi');return}try{await NW.db.doc('config/promo').set({list:JSON.parse(JSON.stringify(promoList())),t:Date.now()});toast('Promosyon kodları herkese uygulandı')}catch(e){toast('Ortak kayıt yapılamadı: yetkin olmayabilir')}}
+function promoUse(raw){const code=prNorm(raw);if(!prof)return{ok:false,m:'Önce profil oluştur'};if(!code)return{ok:false,m:'Kodu yaz'};
+  prof.promo=Array.isArray(prof.promo)?prof.promo:[];
+  const P=promoList().find(x=>x.code===code);
+  if(!P||!P.on)return{ok:false,m:'Bu kod geçersiz'};
+  if(prof.promo.includes(code))return{ok:false,m:'Bu kodu zaten kullandın'};
+  if(P.until){const t=Date.parse(P.until+'T23:59:59');if(isFinite(t)&&Date.now()>t)return{ok:false,m:'Bu kodun süresi dolmuş'}}
+  if(P.who==='new'){const d=Math.max(1,num(P.days)||3);if(!prof.created||Date.now()-prof.created>d*864e5)return{ok:false,m:'Bu kod sadece yeni kayıt olan oyunculara özel ('+d+' gün içinde)'}}
+  prof.promo.push(code);const got=[];
+  if(num(P.coins)>0){prof.coins+=Math.round(num(P.coins));got.push(Math.round(num(P.coins))+' altın')}
+  if(num(P.xp)>0){prof.xp+=Math.round(num(P.xp));got.push(Math.round(num(P.xp))+' XP')}
+  save();try{clPublish()}catch(e){}try{paintLobby()}catch(e){}
+  if(P.pack){got.push(packName(P.pack));setTimeout(()=>qGive({r:'pack',v:0,p:P.pack},'Promosyon'),700)}
+  try{sfx.coin&&sfx.coin()}catch(e){}
+  return{ok:true,m:'Kod kullanıldı: '+(got.join(' + ')||'ödül yok')}}
+function adPromoHTML(){const L=promoList(),pk=[['','—'],...QRP,...PACKS.filter(p=>p.id!=='free').map(p=>[p.id,p.name])];
+  const used={};try{for(const id in (CL.players||{})){const pr=CL.players[id]&&CL.players[id].pr;if(Array.isArray(pr))pr.forEach(c=>used[c]=(used[c]||0)+1)}}catch(e){}
+  const rows=L.map((c,i)=>card((c.code||'Yeni kod')+(c.on?'':' · kapalı'),
+    F('Kod','promo.'+i+'.code','text',{max:20,ph:'örn. GAG2500',hint:'Harf ve rakam, büyük harfe çevrilir'})+F('Açık','promo.'+i+'.on','bool')+
+    F('Altın','promo.'+i+'.coins','number',{min:0})+F('XP','promo.'+i+'.xp','number',{min:0})+F('Paket','promo.'+i+'.pack','select',{opts:pk})+
+    F('Kimler kullanabilir','promo.'+i+'.who','select',{opts:[['all','Herkes'],['new','Sadece yeni kayıt olanlar']]})+F('Yeni sayılma süresi (gün)','promo.'+i+'.days','number',{min:1,max:365,hint:'Sadece yeniler seçiliyse'})+
+    F('Son kullanma tarihi','promo.'+i+'.until','text',{max:10,ph:'YYYY-AA-GG (boş = süresiz)'})+F('Not (oyuncuya gösterilmez)','promo.'+i+'.note','text',{max:60})+
+    `<div class="adacts"><span class="small">Kullanım: <b>${used[c.code]||0}</b> oyuncu</span><button class="abtn danger sm" data-act="prdel" data-i="${i}">Sil</button></div>`)).join('');
+  return `<h3>Promosyon kodları</h3><p class="adnote">Oyuncular kodu <b>Ayarlar → Promosyon kodu</b> bölümüne yazar. Her oyuncu bir kodu bir kez kullanabilir. "Sadece yeni kayıt olanlar" seçilirse kod, hesabını belirttiğin gün sayısı içinde açmış oyunculara çalışır. Kodlar oyunun içinde saklandığı için meraklı biri görebilir; gizli kalması gereken ödüller için son kullanma tarihi koy.</p>
+  ${rows||'<div class="adcard"><p class="adnote" style="margin:0">Henüz kod yok.</p></div>'}
+  <div class="adacts"><button class="abtn" data-act="pradd">Kod ekle</button></div>
+  <div class="adbar"><button class="abtn pri" data-act="prsave">Kaydet ve herkese uygula</button><span class="small">Tüm oyunculara uygulanır.</span></div>`}
 /* ======================= CANLI DURUM (yönetici paneli için) ======================= */
 const LVS={sess:Date.now(),st:'',since:Date.now(),last:0,sent:''};
 const LV_TAB={play:'Lobi',shop:'Mağaza',char:'Karakter',rank:'Sezon',quest:'Görevler',news:'Basın',club:'Kulüp',lv:'Seviye',soc:'Sosyal'};
@@ -2643,6 +2683,7 @@ const DEF={
  lv:{base:100,step:40,rBase:20,rPer:4},
  lvr:null,
  ranks:null,
+ promo:[],
  skl:{sprint:1,steal:1,fire:1,freeze:3,magnet:5,homing:8,blink:10,shock:13,ghost:16,wall:20,quake:24,hex:28,bomb:32},
  sk:{sprint:{on:true,cd:12,dur:3,mul:1.65},steal:{on:true,cd:14,range:135},fire:{on:true,cd:20,pow:18,stun:.9},freeze:{on:true,cd:18,dur:3,slow:.45},magnet:{on:true,cd:16,dur:2.5},homing:{on:true,cd:18,pow:13,turn:.07},blink:{on:true,cd:14},shock:{on:true,cd:15,range:120,pow:7},ghost:{on:true,cd:16,dur:3,mul:1.12},wall:{on:true,cd:20,dur:4.5},quake:{on:true,cd:18,range:165,stun:.8},hex:{on:true,cd:19,dur:3},bomb:{on:true,cd:21,pow:16,range:120,stun:.7}},
  bot:{speed:1,skills:true,fixedLv:0,waitS:1.2},
@@ -3699,7 +3740,7 @@ $('pf').addEventListener('submit',e=>{e.preventDefault();const n=$('pfName').val
 $('ff').addEventListener('submit',e=>{e.preventDefault();const n=$('ffName').value.trim();if(!n){$('ffName').focus();return}
   /* yeni oyuncular Lv 1 ve 2.500 altınla başlar */
   const START_LV=1,START_COINS=2500;let sxp=0;for(let L=1;L<START_LV;L++)sxp+=NEED(L);
-  prof={name:n,av:$('ffAv').value.trim()||'10',xp:sxp,coins:START_COINS,owned:['klasik'],kit:'klasik',effects:['none'],effect:'none',balls:['classic'],ball:'classic',lastFree:0,map:OPEN_MAPS[0],mode:Object.keys(MODES).find(k=>!MODES[k].locked),claimed:Array.from({length:START_LV},(_,i)=>i+1),tutNeed:1,hist:[],st:{m:0,w:0,g:0,sec:0}};save();show('lobby');layout();setTimeout(startTutorial,350)});
+  prof={name:n,av:$('ffAv').value.trim()||'10',xp:sxp,coins:START_COINS,owned:['klasik'],kit:'klasik',effects:['none'],effect:'none',balls:['classic'],ball:'classic',lastFree:0,map:OPEN_MAPS[0],mode:Object.keys(MODES).find(k=>!MODES[k].locked),claimed:Array.from({length:START_LV},(_,i)=>i+1),tutNeed:1,created:Date.now(),hist:[],st:{m:0,w:0,g:0,sec:0}};save();show('lobby');layout();setTimeout(startTutorial,350)});
 
 /* ---------- mobilde zorunlu tam ekran + yatay ---------- */
 const FSG={mob:coarse&&(navigator.maxTouchPoints||0)>0&&Math.min(screen.width,screen.height)<900,fail:false,ios:/iPhone|iPod/.test(navigator.userAgent),iosOk:false};
@@ -3849,7 +3890,7 @@ function clPts(id){let s=0;for(const p of Object.values(clPlayers()))if(p&&p.cp&
 function clInfo(id){const c=CL.clubs[id];if(!c)return null;const P=clPts(id),L=clLeague(id),mem=clMembers(id),S=seaNow(),SP=S.k>0?clSeaPts(id,S.k):0;return{id,c,P,L,SP,mem,cap:clCap(L),bonus:clBonus(L)}}
 function clRanked(){return Object.keys(CL.clubs).map(clInfo).filter(Boolean).sort((a,b)=>b.L-a.L||b.SP-a.SP||b.P-a.P||b.mem.length-a.mem.length)}
 function myClubId(){const id=prof&&prof.club;if(!id)return null;const c=CL.clubs[id];if(!c)return CL.ready?null:id;if(!clIsMem(c,id,CL.uid))return null;return id}
-function clMyDoc(){const li=lvInfo(prof.xp);return{name:prof.name,nameL:prof.name.toLowerCase(),av:prof.av,kit:prof.kit,lv:li.L,xp:prof.xp,w:prof.st.w,m:prof.st.m,club:myClubId()||'',req:prof.creq||'',reqT:num(prof.creqT),cp:prof.cp||{},sp:prof.csp||null,spP:prof.cspP||null,clog:(prof.clog||[]).slice(0,10),seen:Date.now()}}
+function clMyDoc(){const li=lvInfo(prof.xp);return{name:prof.name,nameL:prof.name.toLowerCase(),av:prof.av,kit:prof.kit,lv:li.L,xp:prof.xp,w:prof.st.w,m:prof.st.m,club:myClubId()||'',req:prof.creq||'',reqT:num(prof.creqT),cp:prof.cp||{},sp:prof.csp||null,spP:prof.cspP||null,clog:(prof.clog||[]).slice(0,10),pr:(prof.promo||[]).slice(-20),seen:Date.now()}}
 function clWrite(path,get){if(!CL.db||CL.canWrite===false)return;const q=CL.wq[path]||(CL.wq[path]={busy:false,dirty:false});if(q.busy){q.dirty=true;return}q.busy=true;
   Promise.resolve().then(()=>CL.db.doc(path).set(get())).catch(e=>{if(e&&(e.code==='invalid_argument'||e.code==='permission_denied')){CL.canWrite=false;toast('Kulüp kaydı yapılamadı: giriş yapman gerekebilir')}}).finally(()=>{q.busy=false;if(q.dirty){q.dirty=false;clWrite(path,get)}})}
 function clPublish(){if(CL.uid&&prof)clWrite('players/'+CL.uid,()=>JSON.parse(JSON.stringify(clMyDoc())))}
@@ -4929,7 +4970,7 @@ document.querySelector('.pcard').addEventListener('click',()=>{const n=Date.now(
 const hashGate=()=>{if(location.hash==='#admin'&&prof)openGate()};addEventListener('hashchange',hashGate);
 
 /* ---------- panel ---------- */
-const SECS=[['dash','Genel bakış'],['live','Canlı durum'],['player','Oyuncu'],['eco','Ekonomi'],['shop','Mağaza'],['maps','Stadyumlar'],['modes','Maç türleri'],['levels','Seviye ödülleri'],['ranks','Unvanlar'],['skills','Yetenekler'],['bot','Bot ve fizik'],['league','Sıralama'],['posts','Haberler'],['packs','Paketler'],['quests','Görevler'],['login','Giriş ödülü'],['clubs','Kulüpler'],['music','Müzik'],['news','Duyuru, bakım'],['hist','Maç geçmişi'],['data','Yedek, veri']];
+const SECS=[['dash','Genel bakış'],['live','Canlı durum'],['player','Oyuncu'],['eco','Ekonomi'],['shop','Mağaza'],['maps','Stadyumlar'],['modes','Maç türleri'],['levels','Seviye ödülleri'],['ranks','Unvanlar'],['promo','Promosyon kodları'],['skills','Yetenekler'],['bot','Bot ve fizik'],['league','Sıralama'],['posts','Haberler'],['packs','Paketler'],['quests','Görevler'],['login','Giriş ödülü'],['clubs','Kulüpler'],['music','Müzik'],['news','Duyuru, bakım'],['hist','Maç geçmişi'],['data','Yedek, veri']];
 let adSec='dash';
 function openAdmin(){$('adNav').innerHTML=SECS.map(([id,n])=>`<button data-s="${id}" class="${id===adSec?'on':''}">${n}</button>`).join('');show('admin');renderAdmin()}
 $('adNav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;adSec=b.dataset.s;[...$('adNav').children].forEach(x=>x.classList.toggle('on',x===b));renderAdmin();$('adMain').scrollTop=0});
@@ -5014,6 +5055,7 @@ function renderAdmin(){
       <div class="adbar"><button class="abtn pri" data-act="savelg">Ligi kaydet</button></div>`;
   }else if(adSec==='packs'){h=adPacksHTML();
   }else if(adSec==='live'){h=adLiveHTML();setTimeout(renderLive,50);
+  }else if(adSec==='promo'){h=adPromoHTML();
   }else if(adSec==='login'){h=adLoginHTML();
   }else if(adSec==='quests'){h=adQuestsHTML();
   }else if(adSec==='clubs'){const R=(()=>{try{return clRanked()}catch(e){return[]}})();
@@ -5054,6 +5096,9 @@ $('adMain').addEventListener('click',e=>{
   if(a==='pkirm'){collect();const P=CFG.packs.find(p=>p.id===adPk);if(P)P.items.splice(+b.dataset.j,1);renderAdmin();return}
   if(a==='pksave'){collect();for(const P of CFG.packs){P.price=Math.max(0,Math.round(num(P.price)));P.on=P.on?1:0;P.items=(P.items||[]).map(e=>({w:Math.max(0,num(e.w)),t:PKT[e.t]?e.t:'coins',a:Math.max(0,Math.round(num(e.a))),b:Math.max(0,Math.round(num(e.b))),r:PKR[e.r]?e.r:'all'}))}commit('Kaydedildi');pushPackCfg();return}
   if(a==='pkreset'){ask('Tüm paketler varsayılana dönsün mü?',()=>{CFG.packs=JSON.parse(JSON.stringify(PACKDEF));adPk=null;commit('Varsayılan paketler yüklendi')},true);return}
+  if(a==='pradd'){collect();promoList().push({...PRDEF(),code:promoList().length?'':'GAG2500',coins:promoList().length?0:2500,who:promoList().length?'all':'new'});renderAdmin();return}
+  if(a==='prdel'){collect();promoList().splice(+e.target.closest('[data-i]').dataset.i,1);renderAdmin();return}
+  if(a==='prsave'){collect();const seen=new Set();CFG.promo=promoList().map(x=>({...PRDEF(),...x,code:prNorm(x.code),on:x.on?1:0,coins:Math.max(0,Math.round(num(x.coins))),xp:Math.max(0,Math.round(num(x.xp))),who:x.who==='new'?'new':'all',days:Math.max(1,Math.round(num(x.days))||3),until:/^\d{4}-\d{2}-\d{2}$/.test(String(x.until||'').trim())?String(x.until).trim():'',note:String(x.note||'').slice(0,60)})).filter(x=>{if(!x.code||seen.has(x.code))return false;seen.add(x.code);return true});commit('Kaydedildi');pushPromo();return}
   if(a==='lgsave'){collect();const L=CFG.login;L.days=(L.days||[]).slice(0,7).map(d=>({r:['coins','xp','pack'].includes(d.r)?d.r:'coins',v:Math.max(0,Math.round(num(d.v))),p:String(d.p||'')}));while(L.days.length<7)L.days.push({r:'coins',v:500,p:''});L.bonus={on:L.bonus.on?1:0,r:['coins','xp','pack'].includes(L.bonus.r)?L.bonus.r:'pack',v:Math.max(0,Math.round(num(L.bonus.v))),p:String(L.bonus.p||'')};L.on=L.on?1:0;L.reset=L.reset?1:0;commit('Giriş ödülü kaydedildi');pushLoginCfg();return}
   if(a==='lgprev'){collect();show('lobby');setTimeout(()=>lgOpen(true),200);return}
   if(a==='lgreset'){prof.lg=null;save();toast('Senin giriş serin sıfırlandı');renderAdmin();return}
@@ -5479,7 +5524,7 @@ function cleanPost(id,v){if(!v||typeof v!=='object')return null;const type=NT[v.
 async function newsInit(){
   try{const cl=window.claude;if(!cl||typeof cl.use!=='function'){NW.err='off';renderNews();return}
     const db=await cl.use('db');if(!db){NW.err='off';renderNews();return}NW.db=db;
-    db.collection('config').limit(20).onSnapshot(sn=>{let sh=null;sn.docs.forEach(d=>{if(d.exists&&d.id==='shop')sh=d.data();if(d.exists&&d.id==='music')musFromDb(d.data());if(d.exists&&d.id==='club')clubCfgFromDb(d.data());if(d.exists&&d.id==='quests')qCfgFromDb(d.data());if(d.exists&&d.id==='login')lgCfgFromDb(d.data());if(d.exists&&d.id==='prog')progCfgFromDb(d.data());if(d.exists&&d.id==='packs')pkCfgFromDb(d.data())});NW.shopReady=true;
+    db.collection('config').limit(20).onSnapshot(sn=>{let sh=null;sn.docs.forEach(d=>{if(d.exists&&d.id==='shop')sh=d.data();if(d.exists&&d.id==='music')musFromDb(d.data());if(d.exists&&d.id==='club')clubCfgFromDb(d.data());if(d.exists&&d.id==='quests')qCfgFromDb(d.data());if(d.exists&&d.id==='login')lgCfgFromDb(d.data());if(d.exists&&d.id==='promo')promoFromDb(d.data());if(d.exists&&d.id==='prog')progCfgFromDb(d.data());if(d.exists&&d.id==='packs')pkCfgFromDb(d.data())});NW.shopReady=true;
       if(sh){const hx=v=>/^#[0-9a-f]{3,6}$/i.test(String(v||''))?v:'#888888';let ch=false;
         const K=cleanOv(sh.kits&&typeof sh.kits==='object'?sh.kits:{},['price','hidden']),B=cleanOv(sh.balls&&typeof sh.balls==='object'?sh.balls:{},['price','off']);
         const C=Array.isArray(sh.custom)?sh.custom.slice(0,40).filter(k=>k&&k.id&&!BASE.kits.some(b=>b.id===k.id)).map(k=>({id:String(k.id).slice(0,40),name:String(k.name||'Özel').slice(0,16),price:Math.max(0,Math.round(+k.price||0)),c1:hx(k.c1),c2:hx(k.c2),p:PATN[k.p]?k.p:'solid',t:hx(k.t)})):null;
