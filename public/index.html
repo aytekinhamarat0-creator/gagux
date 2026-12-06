@@ -1989,6 +1989,9 @@ GX.flush=function(){clearTimeout(saveT);if(!GX.uid||!GX.fs)return Promise.resolv
   return GX.fs.doc('saves/'+GX.uid).set({p:p,t:Date.now(),email:GX.email||''}).catch(function(e){lastSaved='';console.warn('kayıt',e)})};
 document.addEventListener('visibilitychange',function(){if(document.hidden)GX.flush()});
 window.addEventListener('pagehide',function(){GX.flush()});
+GX.adm=function(){var u=GX.user;return{on:true,admin:isAdmin(),email:(u&&u.email)||'',verified:!!(u&&u.emailVerified),listed:!!(u&&u.email&&ADMIN_EMAILS.indexOf(u.email.toLowerCase())>=0)}};
+GX.verifyMail=function(){var u=firebase.auth().currentUser;if(!u)return Promise.reject(new Error('Giriş yok'));return u.sendEmailVerification()};
+GX.recheck=function(){var u=firebase.auth().currentUser;if(!u)return Promise.resolve(false);return u.reload().then(function(){return u.getIdToken(true)}).then(function(){GX.user=firebase.auth().currentUser;return isAdmin()})};
 GX.logout=function(){return GX.flush().then(function(){try{localStorage.removeItem(PKEY);localStorage.removeItem(UKEY)}catch(e){}return firebase.auth().signOut()}).then(function(){location.reload()})};
 
 /* ---------- Giriş ekranı ---------- */
@@ -2047,7 +2050,7 @@ GX.boot=function(run){
     var started=false;
     auth.onAuthStateChanged(function(u){
       if(!u){GX.user=null;GX.uid=null;if(started){location.reload();return}showAuth();return}
-      if(started)return;
+      if(started||GX._booting)return;GX._booting=true;
       GX.user=u;GX.uid=u.uid;GX.email=u.email||'';loading('Hesabın yükleniyor…');
       fs.doc('saves/'+u.uid).get().then(function(d){
         var prevUid=null;try{prevUid=localStorage.getItem(UKEY)}catch(e){}
@@ -2057,7 +2060,7 @@ GX.boot=function(run){
         var RS=roomShim();var shim={db:dbShim(fs),user:userShim(),room:RS,mm:{enqueue:RS.mm,enqueue2:RS.mm2,listen2:RS.listen2}};
         window.claude={use:function(n){return Promise.resolve(shim[n]||null)}};
         started=true;GX.ready=true;var a=document.getElementById('gxAuth');if(a)a.remove();run()})
-      .catch(function(e){showAuth('Hesap verisi okunamadı: '+(e&&e.message||e))})})
+      .catch(function(e){GX._booting=false;showAuth('Hesap verisi okunamadı: '+(e&&e.message||e))})})
   }).catch(function(e){el().innerHTML='<div class="gxLoad"><span>Oyun yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.</span></div>';console.error(e)})};
 })();
 
@@ -2579,7 +2582,7 @@ function progCfgFromDb(d){if(!d||typeof d!=='object')return;const o=JSON.parse(J
   if(o.skl&&JSON.stringify(o.skl)!==JSON.stringify(CFG.skl)){CFG.skl=deep(DEF.skl,o.skl);ch=true}
   if(o.sk&&JSON.stringify(o.sk)!==JSON.stringify(CFG.sk)){CFG.sk=deep(DEF.sk,o.sk);ch=true}
   if(ch){try{saveCfg()}catch(e){}try{paintLobby()}catch(e){}}}
-async function pushProgCfg(){if(!NW.db){toast('Sadece bu cihaza kaydedildi');return}try{await NW.db.doc('config/prog').set({lv:JSON.parse(JSON.stringify(CFG.lv)),lvr:JSON.parse(JSON.stringify(lvrList())),ranks:Array.isArray(CFG.ranks)?rankList():null,skl:{...CFG.skl},sk:JSON.parse(JSON.stringify(CFG.sk)),t:Date.now()});toast('Seviye ve yetenek ayarları herkese uygulandı')}catch(e){toast('Ortak kayıt yapılamadı: yetkin olmayabilir')}}
+async function pushProgCfg(){if(!NW.db){toast('Sadece bu cihaza kaydedildi');return}try{await NW.db.doc('config/prog').set({lv:JSON.parse(JSON.stringify(CFG.lv)),lvr:JSON.parse(JSON.stringify(lvrList())),ranks:Array.isArray(CFG.ranks)?rankList():null,skl:{...CFG.skl},sk:JSON.parse(JSON.stringify(CFG.sk)),t:Date.now()});toast('Seviye ve yetenek ayarları herkese uygulandı')}catch(e){toast(adWhy(e))}}
 function rkCollect(){const rows=[...$('adMain').querySelectorAll('.rkRow')];if(!rows.length)return;CFG.ranks=rows.map(r=>({l:Math.max(1,Math.min(MAXL,Math.round(num(r.querySelector('.rkL').value))||1)),n:r.querySelector('.rkN').value.trim().slice(0,24)})).filter(x=>x.n)}
 function adRankHTML(){const r=rankList();
   return `<h3>Unvanlar</h3><p class="adnote">Oyuncunun adının altında görünen unvan (Acemi, Profesyonel, Efsane…). Her unvan yazdığın seviyeden başlar, bir sonrakine kadar sürer. Lv 1 için mutlaka bir unvan olmalı.</p>
@@ -2602,13 +2605,24 @@ function adLoginHTML(){const L=CFG.login,ty=[['coins','Altın'],['xp','XP'],['pa
   ${card('7 gün seri bonusu',F('Bonus açık','login.bonus.on','bool')+row('login.bonus',L.bonus,'Bonus'),'7. günü toplayan oyuncuya günlük ödülün yanında ekstra verilir.')}
   <div class="adacts"><button class="abtn" data-act="lgsave">Kaydet ve herkese uygula</button><button class="abtn sm" data-act="lgprev">Pencereyi önizle</button><button class="abtn sm" data-act="lgreset">Kendi serimi sıfırla (test)</button></div>`}
 
+function adWhy(e){const c=String(e&&e.code||'');const A=window.GXFB&&GXFB.on&&GXFB.adm?GXFB.adm():null;
+  if(A&&!A.listed)return'Ortak kayıt yapılamadı: '+(A.email||'bu hesap')+' yönetici hesabı değil';
+  if(A&&!A.verified)return'Ortak kayıt yapılamadı: e-postan doğrulanmamış (panelin üstündeki uyarıya bak)';
+  if(/permission/.test(c))return'Ortak kayıt reddedildi: Firestore kurallarını kontrol et';
+  if(/unavailable|network/.test(c))return'İnternet yok, kaydedilemedi. Tekrar dene';
+  return'Ortak kayıt yapılamadı'+(c?' ('+c+')':'')}
+function adBanner(){const A=window.GXFB&&GXFB.on&&GXFB.adm?GXFB.adm():null;if(!A||A.admin)return'';
+  const why=!A.listed?`Şu an <b>${esc(A.email||'?')}</b> hesabıyla girişlisin; bu hesap yönetici değil. Değişiklikler sadece bu cihazda kalır, diğer oyunculara gitmez. Yönetici hesabınla (Google ile) gir.`
+   :`Yönetici e-postan (<b>${esc(A.email)}</b>) doğrulanmamış. Bu yüzden promosyon kodu, sezon ödülü gibi ayarlar diğer oyunculara gitmiyor. En kolayı: çıkış yapıp <b>Google ile giriş</b> yap. Ya da doğrulama e-postası gönder, mailindeki linke tıkla, sonra "Tekrar kontrol et"e bas.`;
+  return`<div class="adcard" style="border:1px solid #ff8a95;background:#3a0f1f"><div class="adch"><h4 style="color:#ff8a95">⚠️ Ayarlar herkese gitmiyor</h4></div><p class="small" style="white-space:normal;margin:6px 0 10px">${why}</p><div class="adacts">${A.listed?'<button class="abtn" data-act="admail">Doğrulama e-postası gönder</button><button class="abtn" data-act="adchk">Tekrar kontrol et</button>':''}</div></div>`}
+
 /* ======================= PROMOSYON KODLARI ======================= */
 const PRDEF=()=>({code:'',on:1,coins:0,xp:0,pack:'',who:'all',days:3,until:'',note:''});
 const prNorm=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,20);
 function promoList(){if(!Array.isArray(CFG.promo))CFG.promo=[];return CFG.promo}
 function promoFromDb(d){if(!d||!Array.isArray(d.list))return;const L=d.list.filter(x=>x&&typeof x==='object').map(x=>({...PRDEF(),...x,code:prNorm(x.code)})).filter(x=>x.code).slice(0,100);
   if(JSON.stringify(L)!==JSON.stringify(CFG.promo)){CFG.promo=L;try{saveCfg()}catch(e){}}}
-async function pushPromo(){if(!NW.db){toast('Sadece bu cihaza kaydedildi');return}try{await NW.db.doc('config/promo').set({list:JSON.parse(JSON.stringify(promoList())),t:Date.now()});toast('Promosyon kodları herkese uygulandı')}catch(e){toast('Ortak kayıt yapılamadı: yetkin olmayabilir')}}
+async function pushPromo(){if(!NW.db){toast('Sadece bu cihaza kaydedildi');return}try{await NW.db.doc('config/promo').set({list:JSON.parse(JSON.stringify(promoList())),t:Date.now()});toast('Promosyon kodları herkese uygulandı')}catch(e){toast(adWhy(e))}}
 function promoUse(raw){const code=prNorm(raw);if(!prof)return{ok:false,m:'Önce profil oluştur'};if(!code)return{ok:false,m:'Kodu yaz'};
   prof.promo=Array.isArray(prof.promo)?prof.promo:[];
   const P=promoList().find(x=>x.code===code);
@@ -5224,7 +5238,7 @@ function renderAdmin(){
       <div class="adcard"><div class="adch"><h4>Güvenlik</h4></div><div class="fgrid"><label class="fld"><b>Yeni PIN</b><input type="password" id="newPin" inputmode="numeric" maxlength="8" placeholder="4–8 rakam"></label><div class="fld"><b>&nbsp;</b><button class="abtn" data-act="pin">PIN'i değiştir</button></div></div></div>
       <div class="adcard"><div class="adch"><h4>Varsayılanlar</h4></div><div class="adacts"><button class="abtn danger" data-act="resetcfg">Tüm oyun ayarlarını varsayılana döndür</button></div></div>`;
   }
-  m.innerHTML=h;
+  h=adBanner()+h;m.innerHTML=h;
   m.querySelectorAll('canvas[data-kit]').forEach(cv=>paintSmall(cv,KIT[cv.dataset.kit],prof.av));
   m.querySelectorAll('canvas[data-bl]').forEach(cv=>{const w=cv.clientWidth||40,d=Math.min(devicePixelRatio||1,2);cv.width=w*d;cv.height=w*d;const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);drawBall(c,w/2,w/2,w*.32,cv.dataset.bl)});
   m.querySelectorAll('canvas[data-ef]').forEach(cv=>{const w=cv.clientWidth||40,d=Math.min(devicePixelRatio||1,2);cv.width=w*d;cv.height=w*d;const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);drawEffect(c,w/2,w/2,w*.25,cv.dataset.ef,1.2);drawDisc(c,w/2,w/2,w*.25,KIT[prof.kit],'')});
@@ -5244,6 +5258,8 @@ $('adMain').addEventListener('click',e=>{
   if(a==='szrdel'){collect();const S=szr();if(S.tiers.length<=1){toast('En az 1 kademe olmalı');return}S.tiers.splice(+e.target.closest('[data-i]').dataset.i,1);CFG.szr=S;renderAdmin();return}
   if(a==='szrdef'){ask('Sezon ödülleri varsayılana dönsün mü?',()=>{CFG.szr=SZRDEF();commit('Varsayılana döndü');pushSzr()});return}
   if(a==='szrsave'){collect();const S=szr();const seen=new Set();S.tiers=S.tiers.filter(t=>{if(seen.has(t.to))return false;seen.add(t.to);return true});CFG.szr=S;commit('Kaydedildi');pushSzr();return}
+  if(a==='admail'){GXFB.verifyMail().then(()=>toast('Doğrulama e-postası gönderildi, gelen kutunu (ve spam) kontrol et')).catch(e=>toast('Gönderilemedi: '+(e&&e.code||'')));return}
+  if(a==='adchk'){GXFB.recheck().then(ok=>{toast(ok?'Tamam! Artık yönetici olarak kaydedebilirsin':'Hâlâ doğrulanmamış görünüyor');renderAdmin()}).catch(()=>toast('Kontrol edilemedi'));return}
   if(a==='pradd'){collect();promoList().push({...PRDEF(),code:promoList().length?'':'GAG2500',coins:promoList().length?0:2500,who:promoList().length?'all':'new'});renderAdmin();return}
   if(a==='prdel'){collect();promoList().splice(+e.target.closest('[data-i]').dataset.i,1);renderAdmin();return}
   if(a==='prsave'){collect();const seen=new Set();CFG.promo=promoList().map(x=>({...PRDEF(),...x,code:prNorm(x.code),on:x.on?1:0,coins:Math.max(0,Math.round(num(x.coins))),xp:Math.max(0,Math.round(num(x.xp))),who:x.who==='new'?'new':'all',days:Math.max(1,Math.round(num(x.days))||3),until:/^\d{4}-\d{2}-\d{2}$/.test(String(x.until||'').trim())?String(x.until).trim():'',note:String(x.note||'').slice(0,60)})).filter(x=>{if(!x.code||seen.has(x.code))return false;seen.add(x.code);return true});commit('Kaydedildi');pushPromo();return}
@@ -5778,14 +5794,14 @@ function pkCfgFromDb(d){if(!d||!Array.isArray(d.list)||!d.list.length)return;con
 async function pushClubCfg(){if(!NW.db){toast('Sadece bu cihaza kaydedildi');return}try{await NW.db.doc('config/club').set({...CFG.club,t:Date.now()});toast('Kulüp ayarları herkese uygulandı')}catch(e){toast('Ortak kayıt yapılamadı')}}
 function clubCfgFromDb(d){if(!d||typeof d!=='object')return;const o={};for(const k of Object.keys(DEF.club)){if(k==='sNames'){o[k]=typeof d[k]==='string'?d[k].slice(0,2000):DEF.club[k];continue}const v=+d[k];o[k]=isFinite(v)&&v>=0?Math.round(v):DEF.club[k]}if(JSON.stringify(o)!==JSON.stringify(CFG.club)){CFG.club=o;try{saveCfg()}catch(e){}try{renderClub()}catch(e){}}}
 async function pushMusicCfg(){if(!NW.db){toast('Sadece bu cihaza kaydedildi');return}
-  try{await NW.db.doc('config/music').set({on:!!CFG.music.on,vol:CFG.music.vol,track:CFG.music.track,t:Date.now()});toast('Müzik ayarı herkese uygulandı')}catch(e){toast('Ortak kayıt yapılamadı: yetkin olmayabilir')}}
+  try{await NW.db.doc('config/music').set({on:!!CFG.music.on,vol:CFG.music.vol,track:CFG.music.track,t:Date.now()});toast('Müzik ayarı herkese uygulandı')}catch(e){toast(adWhy(e))}}
 async function pushShopCfg(){if(!NW.db){toast('Sadece bu cihaza kaydedildi');return}
   const E={};for(const id in (CFG.effs||{})){const o=CFG.effs[id]||{},r={};if(o.price!=null&&o.price!==''&&isFinite(+o.price))r.price=Math.max(0,Math.round(+o.price));if(o.rar&&RARN[o.rar])r.rar=o.rar;if(o.off)r.off=true;if(Object.keys(r).length)E[id]=r}
   const custom=(CFG.custom||[]).slice(0,40).map(k=>({id:String(k.id).slice(0,40),name:String(k.name).slice(0,16),price:Math.max(0,Math.round(+k.price||0)),c1:k.c1,c2:k.c2,p:k.p,t:k.t}));
-  try{await NW.db.doc('config/shop').set({effs:E,kits:cleanOv(CFG.kits,['price','hidden']),balls:cleanOv(CFG.balls,['price','off']),custom,t:Date.now()});toast('Mağaza ayarları herkese uygulandı')}catch(e){toast('Ortak kayıt yapılamadı: yetkin olmayabilir');report('mağaza ayarı',e)}}
+  try{await NW.db.doc('config/shop').set({effs:E,kits:cleanOv(CFG.kits,['price','hidden']),balls:cleanOv(CFG.balls,['price','off']),custom,t:Date.now()});toast('Mağaza ayarları herkese uygulandı')}catch(e){toast(adWhy(e));report('mağaza ayarı',e)}}
 async function npWrite(path,data){if(!NW.db){toast('Veritabanına bağlı değil');return false}
   try{if(data===null)await NW.db.doc(path).delete();else await NW.db.doc(path).set(data);return true}
-  catch(e){toast('Kaydedilemedi: yetkin olmayabilir');report('haber',e);return false}}
+  catch(e){toast(adWhy(e));report('haber',e);return false}}
 $('adMain').addEventListener('change',e=>{if(e.target.id==='npType')$('npWin').hidden=e.target.value!=='winners'});
 $('adMain').addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
   if(a==='npSave'){const title=$('npTitle').value.trim();if(!title){toast('Başlık yaz');return}const type=$('npType').value;
@@ -5813,7 +5829,7 @@ function szRw(){return szr().tiers.map(t=>[t.to,t.c,t.p])}
 function rwInfo(r,m){const S=szr();if(!r||(m!=null&&num(m)<S.minM))return{c:0,p:''};for(const t of S.tiers)if(r<=t.to)return{c:t.c,p:t.p};return{c:0,p:''}}
 const rwFor=(r,m)=>rwInfo(r,m).c;
 function szrFromDb(d){if(!d||typeof d!=='object')return;const o=JSON.parse(JSON.stringify({minM:d.minM,win:d.win,loss:d.loss,goal:d.goal,tiers:d.tiers}));if(JSON.stringify(o)!==JSON.stringify(CFG.szr)){CFG.szr=o;try{saveCfg()}catch(e){}}}
-async function pushSzr(){if(!NW.db){toast('Sadece bu cihaza kaydedildi');return}try{await NW.db.doc('config/season').set({...JSON.parse(JSON.stringify(szr())),t:Date.now()});toast('Sezon ödülleri herkese uygulandı')}catch(e){toast('Ortak kayıt yapılamadı: yetkin olmayabilir')}}
+async function pushSzr(){if(!NW.db){toast('Sadece bu cihaza kaydedildi');return}try{await NW.db.doc('config/season').set({...JSON.parse(JSON.stringify(szr())),t:Date.now()});toast('Sezon ödülleri herkese uygulandı')}catch(e){toast(adWhy(e))}}
 const rwTxt=(c,p)=>[c?c.toLocaleString('tr-TR')+' altın':'',p?packName(p):''].filter(Boolean).join(' + ')||'—';
 function botSz(b,id,frac){let h=hashS(b.name+'#'+id);const r=()=>(h=Math.imul(h^(h>>>15),2246822507)>>>0)/4294967296;
   const rate=(12+b.lv*2.2)*(.5+r()*.9),days=15*frac,pts=Math.round(rate*days*(.85+r()*.3)),m=Math.max(0,Math.round(pts/26)),w=Math.min(m,Math.round(pts/48)),g=Math.round(pts/11);
@@ -6128,7 +6144,7 @@ document.fonts&&document.fonts.ready.then(()=>{paintLobby();moveInd()});
 }
 </script>
 <script>
-(function(){var run=function(){var s=document.createElement('script');s.textContent=document.getElementById('gameSrc').textContent;document.body.appendChild(s)};
+(function(){var ran=0,run=function(){if(ran++)return;var s=document.createElement('script');s.textContent=document.getElementById('gameSrc').textContent;document.body.appendChild(s)};
 if(window.GXFB&&window.GXFB.on)window.GXFB.boot(run);else run()})();
 </script>
 </body>
