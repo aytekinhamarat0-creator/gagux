@@ -1892,10 +1892,12 @@ function userShim(){return{
 
 /* ---------- Online odalar (Realtime Database) ---------- */
 var PEER=Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
-function roomShim(rtdb){
-  var conn=false,connL=[];rtdb.ref('.info/connected').on('value',function(s){conn=!!s.val();connL.forEach(function(f){try{f(conn)}catch(e){}})});
+function roomShim(){
+  var rtdb=null,conn=false,connL=[],active=0;
+  function db(){if(!rtdb){rtdb=firebase.database();rtdb.ref('.info/connected').on('value',function(s){conn=!!s.val();connL.forEach(function(f){try{f(conn)}catch(e){}})})}if(active===0)rtdb.goOnline();active++;return rtdb}
+  function release(){active=Math.max(0,active-1);if(active===0&&rtdb)setTimeout(function(){if(active===0)rtdb.goOffline()},1500)}
   function named(name){
-    var ref=rtdb.ref('rooms/'+name),me=ref.child(PEER),mine={},wT=0,lastW=0,listeners=[],prev={},left=false,cur=[];
+    var rtdb=db(),ref=rtdb.ref('rooms/'+name),me=ref.child(PEER),mine={},wT=0,lastW=0,listeners=[],prev={},left=false,cur=[];
     me.onDisconnect().remove();
     function flush(){wT=0;if(left)return;lastW=Date.now();me.set({by:GX.uid,p:JSON.stringify(mine),t:firebase.database.ServerValue.TIMESTAMP}).catch(function(){})}
     function presence(patch){if(left)return Promise.reject({code:'invalid_argument',message:'odadan çıkıldı'});
@@ -1915,7 +1917,7 @@ function roomShim(rtdb){
     return{name:name,presence:presence,onPeers:onPeers,peers:function(){return cur},connected:function(){return conn},
       onConnection:function(fn){connL.push(fn);setTimeout(function(){fn(conn)},0);return function(){connL=connL.filter(function(f){return f!==fn})}},
       emit:function(){return Promise.resolve()},on:function(){return function(){}},
-      leave:function(){left=true;clearTimeout(wT);listeners.forEach(function(h){ref.off('value',h)});listeners=[];me.onDisconnect().cancel();return me.remove().catch(function(){})}}
+      leave:function(){if(left)return Promise.resolve();left=true;delete rooms[name];clearTimeout(wT);listeners.forEach(function(h){ref.off('value',h)});listeners=[];me.onDisconnect().cancel();return me.remove().catch(function(){}).then(release)}}
   }
   var rooms={};
   return{join:function(name){if(!/^[a-z0-9][a-z0-9_.-]{0,47}$/.test(name))return Promise.reject({code:'invalid_argument'});if(!rooms[name])rooms[name]=named(name);return Promise.resolve(rooms[name])},
@@ -1982,6 +1984,7 @@ GX.boot=function(run){
   load(SDK+'firebase-app-compat.js').then(function(){return Promise.all([load(SDK+'firebase-auth-compat.js'),load(SDK+'firebase-firestore-compat.js'),load(SDK+'firebase-database-compat.js')])}).then(function(){
     firebase.initializeApp(CONFIG);
     var fs=firebase.firestore();try{fs.settings({ignoreUndefinedProperties:true,merge:true})}catch(e){}
+    try{fs.enablePersistence({synchronizeTabs:true}).catch(function(){})}catch(e){}
     GX.fs=fs;var auth=firebase.auth();auth.useDeviceLanguage();
     auth.getRedirectResult().catch(function(e){var t=trErr(e);if(t)showAuth(t)});
     var started=false;
@@ -1994,7 +1997,7 @@ GX.boot=function(run){
         if(d.exists&&typeof d.data().p==='string'){try{localStorage.setItem(PKEY,d.data().p);lastSaved=d.data().p}catch(e){}}
         else if(prevUid&&prevUid!==u.uid){try{localStorage.removeItem(PKEY)}catch(e){}}
         try{localStorage.setItem(UKEY,u.uid)}catch(e){}
-        var shim={db:dbShim(fs),user:userShim(),room:roomShim(firebase.database())};
+        var shim={db:dbShim(fs),user:userShim(),room:roomShim()};
         window.claude={use:function(n){return Promise.resolve(shim[n]||null)}};
         started=true;GX.ready=true;var a=document.getElementById('gxAuth');if(a)a.remove();run()})
       .catch(function(e){showAuth('Hesap verisi okunamadı: '+(e&&e.message||e))})})
@@ -2535,7 +2538,7 @@ function lvDoc(state){const li=lvInfo(prof.xp),I=(()=>{try{const id=myClubId();r
   if(state==='search'){d.mt={map:prof.map,mode:(MODES[mode]&&MODES[mode].name)||''}}
   return d}
 function lvPush(force){try{const db=CL.db||NW.db,uid=CL.uid;if(!db||!uid||!prof)return;const state=lvState();if(state!==LVS.st){LVS.st=state;LVS.since=Date.now();force=true}
-  const now=Date.now();if(!force&&now-LVS.last<25000)return;LVS.last=now;db.doc('live/'+uid).set(JSON.parse(JSON.stringify(lvDoc(state)))).catch(()=>{})}catch(e){}}
+  const now=Date.now();if(!force&&now-LVS.last<(window.GXFB&&GXFB.ready?120000:25000))return;LVS.last=now;db.doc('live/'+uid).set(JSON.parse(JSON.stringify(lvDoc(state)))).catch(()=>{})}catch(e){}}
 setInterval(()=>lvPush(false),1500);document.addEventListener('visibilitychange',()=>lvPush(true));addEventListener('pagehide',()=>{try{LVS.st='';const db=CL.db||NW.db;if(db&&CL.uid&&prof)db.doc('live/'+CL.uid).set({...lvDoc('away'),st:'off'}).catch(()=>{})}catch(e){}});
 const LVA={docs:{},unsub:null,flt:'all',iv:0};
 const LV_ST={lobby:['Lobide','#a78bfa'],search:['Maç arıyor','#fbbf24'],match:['Bot maçında','#4ade80'],online:['Online maçta','#22d3ee'],train:['Antrenmanda','#86efac'],result:['Maç sonucu','#c4b5fd'],room:['Online oda','#38bdf8'],pick:['Maç seçiyor','#fcd34d'],admin:['Panelde','#f472b6'],new:['Yeni kayıt','#e9d5ff'],away:['Arka planda','#64748b'],off:['Çıktı','#475569']};
