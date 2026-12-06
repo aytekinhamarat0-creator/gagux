@@ -3816,7 +3816,7 @@ $('pf').addEventListener('submit',e=>{e.preventDefault();const n=$('pfName').val
 $('ff').addEventListener('submit',e=>{e.preventDefault();const n=$('ffName').value.trim();if(!n){$('ffName').focus();return}
   /* yeni oyuncular Lv 1 ve 2.500 altınla başlar */
   const START_LV=1,START_COINS=2500;let sxp=0;for(let L=1;L<START_LV;L++)sxp+=NEED(L);
-  prof={name:n,av:$('ffAv').value.trim()||'10',xp:sxp,coins:START_COINS,owned:['klasik'],kit:'klasik',effects:['none'],effect:'none',balls:['classic'],ball:'classic',lastFree:0,map:OPEN_MAPS[0],mode:Object.keys(MODES).find(k=>!MODES[k].locked),claimed:Array.from({length:START_LV},(_,i)=>i+1),tutNeed:1,created:Date.now(),hist:[],st:{m:0,w:0,g:0,sec:0}};save();show('lobby');layout();setTimeout(startTutorial,350)});
+  prof={name:n,av:$('ffAv').value.trim()||'10',xp:sxp,coins:START_COINS,owned:['klasik'],kit:'klasik',effects:['none'],effect:'none',balls:['classic'],ball:'classic',lastFree:0,map:OPEN_MAPS[0],mode:Object.keys(MODES).find(k=>!MODES[k].locked),claimed:Array.from({length:START_LV},(_,i)=>i+1),tutNeed:1,created:Date.now(),hist:[],st:{m:0,w:0,g:0,sec:0}};save();show('lobby');layout();setTimeout(startTutorial,350);setTimeout(()=>{try{clPublish()}catch(e){}},1500)});
 
 /* ---------- mobilde zorunlu tam ekran + yatay ---------- */
 const FSG={mob:coarse&&(navigator.maxTouchPoints||0)>0&&Math.min(screen.width,screen.height)<900,fail:false,ios:/iPhone|iPod/.test(navigator.userAgent),iosOk:false};
@@ -5821,7 +5821,8 @@ function botSz(b,id,frac){let h=hashS(b.name+'#'+id);const r=()=>(h=Math.imul(h^
 /* sezon sıralaması: sadece gerçek oyuncular */
 function realPlayers(){const m={...(SOC.players||{}),...(CL.players||{})},me=CL.uid||SOC.uid;return Object.keys(m).filter(id=>id!==me&&m[id]&&typeof m[id]==='object'&&m[id].name).map(id=>({id,...m[id]}))}
 function szTable(id,me){
-  const rows=realPlayers().filter(p=>p.ss&&p.ss.id===id&&num(p.ss.m)>0).map(p=>({name:String(p.name).slice(0,16),lv:Math.max(1,Math.min(MAXL,num(p.lv)||1)),kit:KIT[p.kit]?p.kit:'klasik',pts:num(p.ss.pts),w:num(p.ss.w),m:num(p.ss.m),g:num(p.ss.g),real:1}));if(me)rows.push(me);rows.sort((a,b)=>(b.pts-a.pts)||(b.w-a.w));rows.forEach((r,i)=>r.rk=i+1);return rows}
+  const cur=id>=szId();
+  const rows=realPlayers().filter(p=>cur||(p.ss&&p.ss.id===id)).map(p=>{const S=p.ss&&p.ss.id===id?p.ss:{};return{name:String(p.name).slice(0,16),lv:Math.max(1,Math.min(MAXL,num(p.lv)||1)),kit:KIT[p.kit]?p.kit:'klasik',pts:num(S.pts),w:num(S.w),m:num(S.m),g:num(S.g),xp:num(p.xp),real:1}});if(me)rows.push({xp:prof.xp,...me});rows.sort((a,b)=>(b.pts-a.pts)||(b.w-a.w)||(b.xp-a.xp));rows.forEach((r,i)=>r.rk=i+1);return rows}
 function ensureSeason(){if(!prof)return;const id=szId();prof.shist=prof.shist||[];
   if(!prof.ss||!prof.ss.id){prof.ss={id,pts:0,w:0,m:0,g:0};save();return}
   if(prof.ss.id!==id){const o=prof.ss;if(o.m>0){const t=szTable(o.id,{name:prof.name,lv:lvInfo(prof.xp).L,kit:prof.kit,pts:o.pts,w:o.w,m:o.m,g:o.g,me:1});const rk=t.find(r=>r.me).rk;
