@@ -912,6 +912,7 @@ h2{font:800 italic 34px/1 'Barlow Condensed',sans-serif;margin:0;text-transform:
 .sktile.sel{border-color:var(--sc);box-shadow:0 0 0 1px var(--sc) inset,0 0 16px -4px var(--sc)}
 .sktile.sel .skemb{transform:scale(1.06);filter:drop-shadow(0 0 8px var(--sc))}
 .sktile.off{opacity:.35}
+.szrList{display:flex;flex-direction:column;gap:6px}.szrRow{display:grid;grid-template-columns:60px repeat(3,minmax(0,1fr)) auto;gap:8px;align-items:end;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,.06)}.szrRow .fld{margin:0}.szrRow>b{color:#ffcf5a;align-self:center}.szrRow .abtn{margin-bottom:4px}
 .rkList{display:flex;flex-direction:column;gap:6px}.rkRow{display:grid;grid-template-columns:110px minmax(0,1fr) 70px auto;gap:8px;align-items:end;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,.06)}.rkRow .abtn{margin-bottom:4px}.rkRow .fld{margin:0}.rkRg{font-style:normal;font-size:12px;color:#b9a7e6;align-self:center}
 .lvrList{display:flex;flex-direction:column;gap:6px}.lvrRow{display:grid;grid-template-columns:86px repeat(5,minmax(0,1fr));gap:6px;align-items:end;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)}.lvrRow .fld{margin:0}.lvrN{font-size:13px;color:#ffcf5a;align-self:center;display:flex;flex-direction:column;gap:2px}.lvrN em{font-style:normal;font-size:10px;color:#b9a7e6;font-weight:600}
 .sktile.lk,.smT.lk{opacity:.6;filter:grayscale(.7)}
@@ -2571,6 +2572,12 @@ function promoUse(raw){const code=prNorm(raw);if(!prof)return{ok:false,m:'Önce 
   if(P.pack){got.push(packName(P.pack));setTimeout(()=>qGive({r:'pack',v:0,p:P.pack},'Promosyon'),700)}
   try{sfx.coin&&sfx.coin()}catch(e){}
   return{ok:true,m:'Kod kullanıldı: '+(got.join(' + ')||'ödül yok')}}
+function adSzrHTML(){CFG.szr=szr();const S=CFG.szr,pk=[['','—'],...QRP,...PACKS.filter(p=>p.id!=='free').map(p=>[p.id,p.name])];
+  const rows=S.tiers.map((t,i)=>{const from=i?S.tiers[i-1].to+1:1;return `<div class="szrRow"><b>${from===t.to?t.to+'.':from+'–'+t.to+'.'}</b>${F('Sıraya kadar','szr.tiers.'+i+'.to','number',{min:1})}${F('Altın','szr.tiers.'+i+'.c','number',{min:0})}${F('Paket','szr.tiers.'+i+'.p','select',{opts:pk})}<button class="abtn danger sm" data-act="szrdel" data-i="${i}">Sil</button></div>`}).join('');
+  return `<h3>Sezon ödülleri</h3><p class="adnote">Her 15 günlük sezon bitince oyuncular sıralamadaki yerlerine göre bu ödülleri alır (Sezon sekmesinden "Ödülü al"). Sıralamada sadece gerçek oyuncular var. Bir satır "sıraya kadar" yazdığın sıraya kadar geçerlidir: örneğin 4–10. satırı için 10 yaz. Değişiklikler bundan sonra biten sezonlara uygulanır.</p>
+  ${card('Kurallar',F('Ödül için en az maç sayısı','szr.minM','number',{min:0,hint:'Bu kadar maç oynamayan oyuncu sıralamada görünür ama ödül alamaz'})+F('Galibiyet puanı','szr.win','number',{min:0})+F('Mağlubiyet puanı','szr.loss','number',{min:0})+F('Gol başına puan','szr.goal','number',{min:0}))}
+  <div class="adcard"><div class="adch"><h4>Sıralama ödülleri</h4><small>${S.tiers.length} kademe</small></div><div class="szrList">${rows}</div><div class="adacts" style="margin-top:10px"><button class="abtn" data-act="szradd">Kademe ekle</button><button class="abtn sm" data-act="szrdef">Varsayılana dön</button></div></div>
+  <div class="adbar"><button class="abtn pri" data-act="szrsave">Kaydet ve herkese uygula</button><span class="small">Tüm oyunculara uygulanır.</span></div>`}
 function adPromoHTML(){const L=promoList(),pk=[['','—'],...QRP,...PACKS.filter(p=>p.id!=='free').map(p=>[p.id,p.name])];
   const used={};try{for(const id in (CL.players||{})){const pr=CL.players[id]&&CL.players[id].pr;if(Array.isArray(pr))pr.forEach(c=>used[c]=(used[c]||0)+1)}}catch(e){}
   const rows=L.map((c,i)=>card((c.code||'Yeni kod')+(c.on?'':' · kapalı'),
@@ -2701,6 +2708,7 @@ const DEF={
  lvr:null,
  ranks:null,
  promo:[],
+ szr:null,
  skl:{sprint:1,steal:1,fire:1,freeze:3,magnet:5,homing:8,blink:10,shock:13,ghost:16,wall:20,quake:24,hex:28,bomb:32},
  sk:{sprint:{on:true,cd:12,dur:3,mul:1.65},steal:{on:true,cd:14,range:135},fire:{on:true,cd:20,pow:18,stun:.9},freeze:{on:true,cd:18,dur:3,slow:.45},magnet:{on:true,cd:16,dur:2.5},homing:{on:true,cd:18,pow:13,turn:.07},blink:{on:true,cd:14},shock:{on:true,cd:15,range:120,pow:7},ghost:{on:true,cd:16,dur:3,mul:1.12},wall:{on:true,cd:20,dur:4.5},quake:{on:true,cd:18,range:165,stun:.8},hex:{on:true,cd:19,dur:3},bomb:{on:true,cd:21,pow:16,range:120,stun:.7}},
  bot:{speed:1,skills:true,fixedLv:0,waitS:1.2},
@@ -3197,7 +3205,7 @@ function paintLobby(){try{setMigrate()}catch(e){}
   $('meCoins').textContent=prof.coins;
   try{paintCharTile()}catch(e){}renderTiles();moveInd();
   $('news').hidden=!CFG.news.trim();$('newsTxt').textContent=CFG.news;
-  refreshMaps();if(socOn){publishMe();socBadge()}try{chBadge();nwBadge();ensureSeason();const n=(prof.shist||[]).filter(h=>h.rw&&!h.got).length;$('szBadge').hidden=!n;$('szBadge').textContent=n}catch(e){}
+  refreshMaps();if(socOn){publishMe();socBadge()}try{chBadge();nwBadge();ensureSeason();const n=(prof.shist||[]).filter(h=>(h.rw||h.rp)&&!h.got).length;$('szBadge').hidden=!n;$('szBadge').textContent=n}catch(e){}
 }
 const RANKDEF=[[1,'Acemi'],[6,'Yarı Acemi'],[11,'Çaylak'],[16,'Amatör'],[21,'Yarı Amatör'],[26,'Gelişen Yetenek'],[31,'Yarı Profesyonel'],[36,'Profesyonel'],[41,'Usta'],[46,'Kaptan'],[51,'Yıldız'],[56,'Süperstar'],[61,'Elit'],[66,'Dünya Yıldızı'],[71,'Efsane']].map(([l,n])=>({l,n}));
 function rankList(){const r=Array.isArray(CFG.ranks)&&CFG.ranks.length?CFG.ranks:RANKDEF;return r.filter(x=>x&&x.n).map(x=>({l:Math.max(1,Math.round(num(x.l))||1),n:String(x.n).slice(0,24)})).sort((a,b)=>a.l-b.l)}
@@ -5007,7 +5015,7 @@ document.querySelector('.pcard').addEventListener('click',()=>{const n=Date.now(
 const hashGate=()=>{if(location.hash==='#admin'&&prof)openGate()};addEventListener('hashchange',hashGate);
 
 /* ---------- panel ---------- */
-const SECS=[['dash','Genel bakış'],['live','Canlı durum'],['player','Oyuncu'],['eco','Ekonomi'],['shop','Mağaza'],['maps','Stadyumlar'],['modes','Maç türleri'],['levels','Seviye ödülleri'],['ranks','Unvanlar'],['promo','Promosyon kodları'],['skills','Yetenekler'],['bot','Bot ve fizik'],['league','Sıralama'],['posts','Haberler'],['packs','Paketler'],['quests','Görevler'],['login','Giriş ödülü'],['clubs','Kulüpler'],['music','Müzik'],['news','Duyuru, bakım'],['hist','Maç geçmişi'],['data','Yedek, veri']];
+const SECS=[['dash','Genel bakış'],['live','Canlı durum'],['player','Oyuncu'],['eco','Ekonomi'],['shop','Mağaza'],['maps','Stadyumlar'],['modes','Maç türleri'],['levels','Seviye ödülleri'],['ranks','Unvanlar'],['promo','Promosyon kodları'],['season','Sezon ödülleri'],['skills','Yetenekler'],['bot','Bot ve fizik'],['league','Sıralama'],['posts','Haberler'],['packs','Paketler'],['quests','Görevler'],['login','Giriş ödülü'],['clubs','Kulüpler'],['music','Müzik'],['news','Duyuru, bakım'],['hist','Maç geçmişi'],['data','Yedek, veri']];
 let adSec='dash';
 function openAdmin(){$('adNav').innerHTML=SECS.map(([id,n])=>`<button data-s="${id}" class="${id===adSec?'on':''}">${n}</button>`).join('');show('admin');renderAdmin()}
 $('adNav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;adSec=b.dataset.s;[...$('adNav').children].forEach(x=>x.classList.toggle('on',x===b));renderAdmin();$('adMain').scrollTop=0});
@@ -5093,6 +5101,7 @@ function renderAdmin(){
   }else if(adSec==='packs'){h=adPacksHTML();
   }else if(adSec==='live'){h=adLiveHTML();setTimeout(renderLive,50);
   }else if(adSec==='promo'){h=adPromoHTML();
+  }else if(adSec==='season'){h=adSzrHTML();
   }else if(adSec==='login'){h=adLoginHTML();
   }else if(adSec==='quests'){h=adQuestsHTML();
   }else if(adSec==='clubs'){const R=(()=>{try{return clRanked()}catch(e){return[]}})();
@@ -5133,6 +5142,10 @@ $('adMain').addEventListener('click',e=>{
   if(a==='pkirm'){collect();const P=CFG.packs.find(p=>p.id===adPk);if(P)P.items.splice(+b.dataset.j,1);renderAdmin();return}
   if(a==='pksave'){collect();for(const P of CFG.packs){P.price=Math.max(0,Math.round(num(P.price)));P.on=P.on?1:0;P.items=(P.items||[]).map(e=>({w:Math.max(0,num(e.w)),t:PKT[e.t]?e.t:'coins',a:Math.max(0,Math.round(num(e.a))),b:Math.max(0,Math.round(num(e.b))),r:PKR[e.r]?e.r:'all'}))}commit('Kaydedildi');pushPackCfg();return}
   if(a==='pkreset'){ask('Tüm paketler varsayılana dönsün mü?',()=>{CFG.packs=JSON.parse(JSON.stringify(PACKDEF));adPk=null;commit('Varsayılan paketler yüklendi')},true);return}
+  if(a==='szradd'){collect();const S=szr(),l=S.tiers[S.tiers.length-1];S.tiers.push({to:(l?l.to:0)+10,c:50,p:''});CFG.szr=S;renderAdmin();return}
+  if(a==='szrdel'){collect();const S=szr();if(S.tiers.length<=1){toast('En az 1 kademe olmalı');return}S.tiers.splice(+e.target.closest('[data-i]').dataset.i,1);CFG.szr=S;renderAdmin();return}
+  if(a==='szrdef'){ask('Sezon ödülleri varsayılana dönsün mü?',()=>{CFG.szr=SZRDEF();commit('Varsayılana döndü');pushSzr()});return}
+  if(a==='szrsave'){collect();const S=szr();const seen=new Set();S.tiers=S.tiers.filter(t=>{if(seen.has(t.to))return false;seen.add(t.to);return true});CFG.szr=S;commit('Kaydedildi');pushSzr();return}
   if(a==='pradd'){collect();promoList().push({...PRDEF(),code:promoList().length?'':'GAG2500',coins:promoList().length?0:2500,who:promoList().length?'all':'new'});renderAdmin();return}
   if(a==='prdel'){collect();promoList().splice(+e.target.closest('[data-i]').dataset.i,1);renderAdmin();return}
   if(a==='prsave'){collect();const seen=new Set();CFG.promo=promoList().map(x=>({...PRDEF(),...x,code:prNorm(x.code),on:x.on?1:0,coins:Math.max(0,Math.round(num(x.coins))),xp:Math.max(0,Math.round(num(x.xp))),who:x.who==='new'?'new':'all',days:Math.max(1,Math.round(num(x.days))||3),until:/^\d{4}-\d{2}-\d{2}$/.test(String(x.until||'').trim())?String(x.until).trim():'',note:String(x.note||'').slice(0,60)})).filter(x=>{if(!x.code||seen.has(x.code))return false;seen.add(x.code);return true});commit('Kaydedildi');pushPromo();return}
@@ -5561,7 +5574,7 @@ function cleanPost(id,v){if(!v||typeof v!=='object')return null;const type=NT[v.
 async function newsInit(){
   try{const cl=window.claude;if(!cl||typeof cl.use!=='function'){NW.err='off';renderNews();return}
     const db=await cl.use('db');if(!db){NW.err='off';renderNews();return}NW.db=db;
-    db.collection('config').limit(20).onSnapshot(sn=>{let sh=null;sn.docs.forEach(d=>{if(d.exists&&d.id==='shop')sh=d.data();if(d.exists&&d.id==='music')musFromDb(d.data());if(d.exists&&d.id==='club')clubCfgFromDb(d.data());if(d.exists&&d.id==='quests')qCfgFromDb(d.data());if(d.exists&&d.id==='login')lgCfgFromDb(d.data());if(d.exists&&d.id==='promo')promoFromDb(d.data());if(d.exists&&d.id==='prog')progCfgFromDb(d.data());if(d.exists&&d.id==='packs')pkCfgFromDb(d.data())});NW.shopReady=true;
+    db.collection('config').limit(20).onSnapshot(sn=>{let sh=null;sn.docs.forEach(d=>{if(d.exists&&d.id==='shop')sh=d.data();if(d.exists&&d.id==='music')musFromDb(d.data());if(d.exists&&d.id==='club')clubCfgFromDb(d.data());if(d.exists&&d.id==='quests')qCfgFromDb(d.data());if(d.exists&&d.id==='login')lgCfgFromDb(d.data());if(d.exists&&d.id==='promo')promoFromDb(d.data());if(d.exists&&d.id==='season')szrFromDb(d.data());if(d.exists&&d.id==='prog')progCfgFromDb(d.data());if(d.exists&&d.id==='packs')pkCfgFromDb(d.data())});NW.shopReady=true;
       if(sh){const hx=v=>/^#[0-9a-f]{3,6}$/i.test(String(v||''))?v:'#888888';let ch=false;
         const K=cleanOv(sh.kits&&typeof sh.kits==='object'?sh.kits:{},['price','hidden']),B=cleanOv(sh.balls&&typeof sh.balls==='object'?sh.balls:{},['price','off']);
         const C=Array.isArray(sh.custom)?sh.custom.slice(0,40).filter(k=>k&&k.id&&!BASE.kits.some(b=>b.id===k.id)).map(k=>({id:String(k.id).slice(0,40),name:String(k.name||'Özel').slice(0,16),price:Math.max(0,Math.round(+k.price||0)),c1:hx(k.c1),c2:hx(k.c2),p:PATN[k.p]?k.p:'solid',t:hx(k.t)})):null;
@@ -5693,9 +5706,17 @@ const SZ_D=15*864e5,SZ_0=Date.UTC(2026,11,1)-3*36e5;
 const szId=(t=Date.now())=>Math.max(1,Math.floor((t-SZ_0)/SZ_D)+1);
 const szStart=id=>SZ_0+(id-1)*SZ_D,szEnd=id=>szStart(id)+SZ_D;
 const fmtDM=t=>{const d=new Date(t);return d.getDate()+' '+AYLAR[d.getMonth()]};
-function szRw(){const c=NW.cfg||{},pn=v=>{const n=parseInt(String(v||'').replace(/\D/g,''));return n>0?n:0};
-  return[[1,pn(c.p1)||5000],[2,pn(c.p2)||2500],[3,pn(c.p3)||1000],[10,500],[25,250],[50,100]]}
-const rwFor=r=>{if(!r)return 0;for(const[l,v]of szRw())if(r<=l)return v;return 0};
+/* sezon ödülleri: yönetici panelinden ayarlanır (config/season) */
+const SZRDEF=()=>({minM:5,win:30,loss:8,goal:4,tiers:[{to:1,c:5000,p:''},{to:2,c:2500,p:''},{to:3,c:1000,p:''},{to:10,c:500,p:''},{to:25,c:250,p:''},{to:50,c:100,p:''}]});
+function szr(){const d=SZRDEF(),c=CFG.szr&&typeof CFG.szr==='object'?CFG.szr:{};const o={...d,...c};
+  o.tiers=(Array.isArray(c.tiers)&&c.tiers.length?c.tiers:d.tiers).map(t=>({to:Math.max(1,Math.round(num(t.to))||1),c:Math.max(0,Math.round(num(t.c))),p:String(t.p||'')})).sort((a,b)=>a.to-b.to);
+  o.minM=Math.max(0,Math.round(num(o.minM)));o.win=Math.max(0,Math.round(num(o.win)));o.loss=Math.max(0,Math.round(num(o.loss)));o.goal=Math.max(0,Math.round(num(o.goal)));return o}
+function szRw(){return szr().tiers.map(t=>[t.to,t.c,t.p])}
+function rwInfo(r,m){const S=szr();if(!r||(m!=null&&num(m)<S.minM))return{c:0,p:''};for(const t of S.tiers)if(r<=t.to)return{c:t.c,p:t.p};return{c:0,p:''}}
+const rwFor=(r,m)=>rwInfo(r,m).c;
+function szrFromDb(d){if(!d||typeof d!=='object')return;const o=JSON.parse(JSON.stringify({minM:d.minM,win:d.win,loss:d.loss,goal:d.goal,tiers:d.tiers}));if(JSON.stringify(o)!==JSON.stringify(CFG.szr)){CFG.szr=o;try{saveCfg()}catch(e){}}}
+async function pushSzr(){if(!NW.db){toast('Sadece bu cihaza kaydedildi');return}try{await NW.db.doc('config/season').set({...JSON.parse(JSON.stringify(szr())),t:Date.now()});toast('Sezon ödülleri herkese uygulandı')}catch(e){toast('Ortak kayıt yapılamadı: yetkin olmayabilir')}}
+const rwTxt=(c,p)=>[c?c.toLocaleString('tr-TR')+' altın':'',p?packName(p):''].filter(Boolean).join(' + ')||'—';
 function botSz(b,id,frac){let h=hashS(b.name+'#'+id);const r=()=>(h=Math.imul(h^(h>>>15),2246822507)>>>0)/4294967296;
   const rate=(12+b.lv*2.2)*(.5+r()*.9),days=15*frac,pts=Math.round(rate*days*(.85+r()*.3)),m=Math.max(0,Math.round(pts/26)),w=Math.min(m,Math.round(pts/48)),g=Math.round(pts/11);
   return{name:b.name,lv:b.lv,kit:b.kit,pts,w,m,g}}
@@ -5706,20 +5727,20 @@ function szTable(id,me){
 function ensureSeason(){if(!prof)return;const id=szId();prof.shist=prof.shist||[];
   if(!prof.ss||!prof.ss.id){prof.ss={id,pts:0,w:0,m:0,g:0};save();return}
   if(prof.ss.id!==id){const o=prof.ss;if(o.m>0){const t=szTable(o.id,{name:prof.name,lv:lvInfo(prof.xp).L,kit:prof.kit,pts:o.pts,w:o.w,m:o.m,g:o.g,me:1});const rk=t.find(r=>r.me).rk;
-      prof.shist.push({id:o.id,pts:o.pts,w:o.w,m:o.m,g:o.g,rk,rw:rwFor(rk),got:false});if(prof.shist.length>24)prof.shist.splice(0,prof.shist.length-24)}
+      const R=rwInfo(rk,o.m);prof.shist.push({id:o.id,pts:o.pts,w:o.w,m:o.m,g:o.g,rk,rw:R.c,rp:R.p,got:false});if(prof.shist.length>24)prof.shist.splice(0,prof.shist.length-24)}
     prof.ss={id,pts:0,w:0,m:0,g:0};save()}}
-function szAdd(win,forfeit,goals){ensureSeason();const s=prof.ss;if(forfeit)return 0;const p=(win?30:8)+goals*4;s.pts+=p;s.m++;if(win)s.w++;s.g+=goals;return p}
+function szAdd(win,forfeit,goals){ensureSeason();const s=prof.ss;if(forfeit)return 0;const S=szr(),p=(win?S.win:S.loss)+goals*S.goal;s.pts+=p;s.m++;if(win)s.w++;s.g+=goals;return p}
 const meRow=()=>({name:prof.name,lv:lvInfo(prof.xp).L,kit:prof.kit,pts:prof.ss.pts,w:prof.ss.w,m:prof.ss.m,g:prof.ss.g,me:1});
 const SZ={view:'cur',flt:'all',lv:'all',sort:'pts',q:''};
 function szLeft(){const ms=Math.max(0,szEnd(szId())-Date.now());return{d:Math.floor(ms/864e5),h:Math.floor(ms/36e5)%24,m:Math.floor(ms/6e4)%60,p:1-ms/SZ_D}}
 function renderSeason(){if(!prof||!$('szSide'))return;ensureSeason();
-  const id=szId(),L=szLeft(),cur=szTable(id,meRow()),me=cur.find(r=>r.me),rw=szRw(),myRw=rwFor(me.rk);
+  const id=szId(),L=szLeft(),cur=szTable(id,meRow()),me=cur.find(r=>r.me),rw=szRw(),SR=szr(),myR=rwInfo(me.rk,prof.ss.m),myRw=myR.c;
   $('szSide').innerHTML=`<div class="szhead"><small>Sezon</small><b>${id}</b><span>${fmtDM(szStart(id))} – ${fmtDM(szEnd(id)-1)}</span></div>
     <div class="szcd"><div><b>${L.d}</b><span>gün</span></div><div><b>${L.h}</b><span>saat</span></div><div><b>${L.m}</b><span>dk</span></div></div>
     <div class="szpb"><i style="width:${(L.p*100).toFixed(1)}%"></i></div>
-    <div class="szme"><div><small>Sıran</small><b>#${me.rk}</b></div><div><small>Puan</small><b>${me.pts}</b></div><div><small>Ödül</small><b class="gd">${myRw?myRw.toLocaleString('tr-TR'):'—'}</b></div></div>
-    <div class="szrw"><small>Sezon sonu ödülleri</small>${rw.map(([l,v],i)=>{const from=i?rw[i-1][0]+1:1,lab=from===l?l+'.':from+'–'+l+'.';const on=me.rk>=from&&me.rk<=l;return`<div class="${on?'on':''}"><span>${lab}</span><em><i class="coin"></i>${v.toLocaleString('tr-TR')}</em></div>`}).join('')}</div>
-    <p class="szinfo">Galibiyet 30, mağlubiyet 8 puan, her gol +4 puan. Sezon 15 gün sürer.</p>`;
+    <div class="szme"><div><small>Sıran</small><b>#${me.rk}</b></div><div><small>Puan</small><b>${me.pts}</b></div><div><small>Ödül</small><b class="gd">${myRw?myRw.toLocaleString('tr-TR'):myR.p?'Paket':'—'}</b></div></div>
+    <div class="szrw"><small>Sezon sonu ödülleri</small>${rw.map(([l,v,pk],i)=>{const from=i?rw[i-1][0]+1:1,lab=from===l?l+'.':from+'–'+l+'.';const on=me.rk>=from&&me.rk<=l;return`<div class="${on?'on':''}"><span>${lab}</span><em>${v?`<i class="coin"></i>${v.toLocaleString('tr-TR')}`:''}${pk?`${v?' + ':''}${esc(packName(pk))}`:''}</em></div>`}).join('')}</div>
+    <p class="szinfo">Galibiyet ${SR.win}, mağlubiyet ${SR.loss} puan, her gol +${SR.goal} puan. Sezon 15 gün sürer.${SR.minM?` Ödül için sezonda en az ${SR.minM} maç oynamalısın${prof.ss.m<SR.minM?` (şu an ${prof.ss.m})`:''}.`:''}</p>`;
   const tabs=[['cur','Bu sezon'],['prev','Önceki sezon'],['me','Bireysel']];
   $('szTabs').innerHTML=tabs.map(([k,n])=>`<button data-v="${k}" class="${SZ.view===k?'on':''}">${n}</button>`).join('');
   if(SZ.view==='me'){$('szTools').hidden=true;renderSzMe();return}
@@ -5741,16 +5762,16 @@ function renderSeason(){if(!prof||!$('szSide'))return;ensureSeason();
 }
 function renderSzMe(){const S=prof.st,ss=prof.ss,H=(prof.shist||[]).slice().reverse(),me=szTable(szId(),meRow()).find(r=>r.me),best=H.length?Math.min(...H.map(h=>h.rk)):null;
   const c=(l,v,sub)=>`<div class="szc"><small>${l}</small><b>${v}</b>${sub?`<span>${sub}</span>`:''}</div>`;
-  $('szBody').innerHTML=`<div class="szme2 drag" id="szList"><div class="szsec">Bu sezon</div><div class="szgrid">${c('Sıra','#'+me.rk)}${c('Puan',ss.pts)}${c('Maç',ss.m)}${c('Galibiyet',ss.w,ss.m?Math.round(ss.w/ss.m*100)+'%':'')}${c('Gol',ss.g,ss.m?(ss.g/ss.m).toFixed(1)+' / maç':'')}${c('Beklenen ödül',rwFor(me.rk)?rwFor(me.rk).toLocaleString('tr-TR'):'—')}</div>
+  $('szBody').innerHTML=`<div class="szme2 drag" id="szList"><div class="szsec">Bu sezon</div><div class="szgrid">${c('Sıra','#'+me.rk)}${c('Puan',ss.pts)}${c('Maç',ss.m)}${c('Galibiyet',ss.w,ss.m?Math.round(ss.w/ss.m*100)+'%':'')}${c('Gol',ss.g,ss.m?(ss.g/ss.m).toFixed(1)+' / maç':'')}${c('Beklenen ödül',rwFor(me.rk,prof.ss.m)?rwFor(me.rk,prof.ss.m).toLocaleString('tr-TR'):'—')}</div>
     <div class="szsec">Tüm zamanlar</div><div class="szgrid">${c('Maç',S.m)}${c('Galibiyet',S.w,S.m?Math.round(S.w/S.m*100)+'%':'')}${c('Gol',S.g)}${c('Oynama süresi',fmtT(S.sec))}${c('En iyi sezon sırası',best?'#'+best:'—')}${c('Oynanan sezon',H.length+(ss.m?1:0))}</div>
-    <div class="szsec">Sezon geçmişi</div>${H.length?`<div class="szhist">${H.map(h=>`<div><span>Sezon ${h.id}</span><b>#${h.rk}</b><span>${h.pts} puan · ${h.w}/${h.m} G</span><em>${h.rw?(h.got?'Alındı':`<button class="szclaim sm" data-claim="${h.id}">+${h.rw}</button>`):'—'}</em></div>`).join('')}</div>`:'<div class="szempty">Sezon geçmişin ilk sezon bitince burada görünecek.</div>'}</div>`;
+    <div class="szsec">Sezon geçmişi</div>${H.length?`<div class="szhist">${H.map(h=>`<div><span>Sezon ${h.id}</span><b>#${h.rk}</b><span>${h.pts} puan · ${h.w}/${h.m} G</span><em>${(h.rw||h.rp)?(h.got?'Alındı':`<button class="szclaim sm" data-claim="${h.id}">+${h.rw}</button>`):'—'}</em></div>`).join('')}</div>`:'<div class="szempty">Sezon geçmişin ilk sezon bitince burada görünecek.</div>'}</div>`;
   makeDrag($('szList'))}
 $('szTabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;SZ.view=b.dataset.v;renderSeason()});
 $('szTools').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){SZ.flt=b.dataset.f;[...$('szTools').querySelectorAll('[data-f]')].forEach(x=>x.classList.toggle('on',x===b));renderSeason()}});
 $('szTools').addEventListener('change',e=>{if(e.target.id==='szLv')SZ.lv=e.target.value;if(e.target.id==='szSort')SZ.sort=e.target.value;renderSeason()});
 $('szTools').addEventListener('input',e=>{if(e.target.id==='szQ'){SZ.q=e.target.value.trim();renderSeason()}});
-$('t-rank').addEventListener('click',e=>{const b=e.target.closest('[data-claim]');if(!b)return;const h=(prof.shist||[]).find(x=>x.id===+b.dataset.claim);if(!h||h.got||!h.rw)return;
-  h.got=true;prof.coins+=h.rw;save();paintLobby();sfx.found&&sfx.found();toast('Sezon '+h.id+' ödülü: +'+h.rw.toLocaleString('tr-TR')+' altın');renderSeason()});
+$('t-rank').addEventListener('click',e=>{const b=e.target.closest('[data-claim]');if(!b)return;const h=(prof.shist||[]).find(x=>x.id===+b.dataset.claim);if(!h||h.got||!(h.rw||h.rp))return;
+  h.got=true;prof.coins+=num(h.rw);save();paintLobby();sfx.found&&sfx.found();toast('Sezon '+h.id+' ödülü: '+rwTxt(num(h.rw),h.rp));if(h.rp)setTimeout(()=>qGive({r:'pack',v:0,p:h.rp},'Sezon ödülü'),600);renderSeason()});
 setInterval(()=>{if(prof&&$('t-rank').classList.contains('on')&&$('lobby').classList.contains('on')&&SZ.view!=='me'&&document.activeElement!==$('szQ'))renderSeason()},60000);
 
 
