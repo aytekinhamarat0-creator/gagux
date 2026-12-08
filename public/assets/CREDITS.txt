@@ -1,0 +1,4 @@
+Soldier.glb — three.js örnek modeli (Mixamo karakteri ve animasyonları)
+quarry_01_1k.hdr — Poly Haven, CC0
+hardwood2_*, brick_* — three.js örnek dokuları
+lib/*.js — three.js r128 (MIT)
