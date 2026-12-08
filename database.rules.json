@@ -42,6 +42,25 @@
           ".validate": "!newData.exists() || (newData.child('room').isString() && newData.child('ro').isString() && newData.child('ro').val().length < 9000)"
         }
       }
+    },
+    "fps": {
+      "rooms": {
+        "$room": {
+          ".read": "auth != null",
+          "p": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid",
+              ".validate": "!newData.exists() || (newData.child('by').val() === auth.uid && newData.child('n').isString() && newData.child('n').val().length <= 16 && newData.child('x').isNumber() && newData.child('y').isNumber() && newData.child('z').isNumber())"
+            }
+          },
+          "ev": {
+            "$e": {
+              ".write": "auth != null && (!data.exists() || data.child('by').val() === auth.uid) && (!newData.exists() || newData.child('by').val() === auth.uid)",
+              ".validate": "!newData.exists() || (newData.child('ty').isString() && newData.child('ty').val().length < 8 && newData.child('t').isNumber())"
+            }
+          }
+        }
+      }
     }
   }
 }
