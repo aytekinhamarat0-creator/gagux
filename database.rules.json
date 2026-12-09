@@ -60,6 +60,22 @@
             }
           }
         }
+      },
+      "lb": {
+        ".read": "auth != null",
+        ".indexOn": [
+          "sp"
+        ],
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.child('n').isString() && newData.child('n').val().length <= 16 && newData.child('sp').isNumber() && newData.child('lv').isNumber()"
+        }
+      },
+      "prof": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid"
+        }
       }
     }
   }
