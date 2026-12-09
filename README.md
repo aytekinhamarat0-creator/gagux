@@ -1,9 +1,9 @@
-# Kızıl Kum (gagux.com)
+# Karakol Kuşatması (gagux.com)
 
-Bodycam tarzı tarayıcı FPS · Hamarat Company
+Tarayıcıda birinci şahıs nişancı oyunu: dalga dalga gelen örümcek robotlara karşı karakolu savun.
 
-- `public/index.html` — oyun (tek dosya, Three.js)
-- Online: Firebase Auth (Gagux hesapları) + Realtime Database `fps/rooms/genel`
-- `firestore.rules`, `database.rules.json` — güvenlik kuralları
+- `public/index.html` — oyun (tek dosya, three.js r160 modülleri, sesler dosyaya gömülü)
+- `public/lib160/` — three.js r160 ve kullanılan eklentiler (MIT)
+- Telefonda: zorunlu yatay ekran + dokunmatik kontroller
 - `main` dalına her gönderimde GitHub Actions oyunu gagux.com'a yayınlar.
-- Önceki Gagux futbol oyunu git geçmişinde duruyor (commit 5e10225).
+- Önceki Kızıl Kum sürümü git geçmişinde: commit 8a90328
